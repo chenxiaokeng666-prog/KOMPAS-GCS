@@ -429,12 +429,13 @@ class DroneControllerGUI:
         speed_frame.grid(row=2, column=0, columnspan=3, pady=10)
 
         ttk.Label(speed_frame, text="Speed:").grid(row=0, column=0)
-        self.speed_var = tk.IntVar(value=50)
+        default_speed = self._default_speed()
+        self.speed_var = tk.IntVar(value=default_speed)
         speed_scale = ttk.Scale(speed_frame, from_=10, to=100, variable=self.speed_var,
                               orient=tk.HORIZONTAL, length=200, command=self.update_speed)
         speed_scale.grid(row=0, column=1, padx=10)
 
-        self.speed_label = ttk.Label(speed_frame, text="50")
+        self.speed_label = ttk.Label(speed_frame, text=str(default_speed))
         self.speed_label.grid(row=0, column=2)
 
     def create_telemetry_section(self, parent):
@@ -609,6 +610,12 @@ class DroneControllerGUI:
                 if self.connection.connect():
                     if self.controller.initialize():
                         self.log_message("Connected and initialized successfully")
+                        default_speed = self._default_speed()
+                        if self.controller.set_speed(default_speed):
+                            self.log_message(f"Default speed set to {default_speed}")
+                            self.root.after(0, self._sync_speed_display, default_speed)
+                        else:
+                            self.log_message(f"Failed to set default speed ({default_speed})")
                     else:
                         self.log_message("Connected but initialization failed")
                 else:
@@ -773,12 +780,27 @@ class DroneControllerGUI:
 
             threading.Thread(target=land_thread, daemon=True).start()
 
+    def _default_speed(self) -> int:
+        return int(self.config.get('flight', {}).get('default_speed', 50))
+
+    def _default_move_distance(self) -> int:
+        return int(self.config.get('flight', {}).get('default_move_distance', 30))
+
+    def _default_rotation_degrees(self) -> int:
+        return int(self.config.get('flight', {}).get('default_rotation_degrees', 45))
+
+    def _sync_speed_display(self, speed: int):
+        if hasattr(self, 'speed_var') and self.speed_var is not None:
+            self.speed_var.set(speed)
+        if hasattr(self, 'speed_label') and self.speed_label is not None:
+            self.speed_label.config(text=str(speed))
+
     def move_drone(self, direction: str):
         """Move drone in specified direction"""
         if not self.controller:
             return
 
-        distance = 30  # Default movement distance in cm
+        distance = self._default_move_distance()
 
         def move_thread():
             success = False
@@ -807,7 +829,7 @@ class DroneControllerGUI:
         if not self.controller:
             return
 
-        degrees = 45  # Default rotation in degrees
+        degrees = self._default_rotation_degrees()
 
         def rotate_thread():
             success = False

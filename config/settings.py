@@ -47,6 +47,7 @@ DEFAULT_CONFIG: Dict[str, Any] = {
         "max_speed": 100,             # 10-100
         "default_speed": 50,
         "default_move_distance": 30,  # cm
+        "default_rotation_degrees": 45,  # degrees (1-360)
     },
     "safety": {
         "min_battery_level": 20,              # % required to take off
@@ -247,6 +248,7 @@ class ConfigManager:
                 f"flight.default_speed ({default_speed}) cannot exceed flight.max_speed ({max_speed})"
             )
         number("flight.default_move_distance", 20, 500, integer=True)
+        number("flight.default_rotation_degrees", 1, 360, integer=True)
 
         # safety
         min_battery = number("safety.min_battery_level", 0, 100, integer=True)
